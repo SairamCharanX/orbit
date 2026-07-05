@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Orbit — live component map</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header id="topbar">
+    <!-- Zone 1: identity -->
+    <div class="zone zone-left">
+      <a class="brand" href="/" title="Orbit">
+        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+          <defs>
+            <radialGradient id="planetGrad" cx="35%" cy="30%" r="80%">
+              <stop offset="0%" stop-color="#a8f5c8"/>
+              <stop offset="100%" stop-color="#2fa968"/>
+            </radialGradient>
+          </defs>
+          <g transform="rotate(-28 16 16)">
+            <ellipse cx="16" cy="16" rx="13.5" ry="6" fill="none" stroke="var(--accent)" stroke-width="1.7"/>
+            <circle cx="29.5" cy="16" r="2.3" fill="#e9fff2"/>
+          </g>
+          <circle cx="16" cy="16" r="5.4" fill="url(#planetGrad)"/>
+        </svg>
+        <span class="brand-name">Orbit</span>
+      </a>
+      <span id="project-name" class="project-name"></span>
+    </div>
+
+    <!-- Zone 2: primary controls -->
+    <div class="zone zone-center">
+      <div class="search-wrap">
+        <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="search" type="search" placeholder="Search components…" spellcheck="false">
+      </div>
+      <div class="toggle" id="view-toggle">
+        <button data-view="modules" class="active">Modules</button>
+        <button data-view="files">Files</button>
+      </div>
+    </div>
+
+    <!-- Zone 3: view tools + status -->
+    <div class="zone zone-right">
+      <button id="fit-btn" class="tool-btn" title="Fit map to screen (F)">Fit</button>
+      <button id="power-scroll" class="tool-btn toggle-btn" title="Power Scrolling: faster zoom & pan (P)">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="bolt"><path d="M13 2 L4.5 13.2 H10.6 L9.2 22 L19.5 9.8 H12.6 Z"/></svg>
+        Power Scroll
+      </button>
+      <span id="live" class="live"><span class="live-dot"></span>LIVE</span>
+    </div>
+  </header>
+
+  <!-- Secondary toolbar: status + languages + filters, all on one managed row -->
+  <div id="subbar">
+    <span id="stats" class="stats"></span>
+    <div id="lang-bar"></div>
+    <div id="filter-bar"></div>
+  </div>
+
+  <main id="canvas-wrap">
+    <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
+      <g id="world">
+        <g id="edges"></g>
+        <g id="packets"></g>
+        <g id="nodes"></g>
+      </g>
+    </svg>
+
+    <div id="empty" class="empty" hidden>
+      No components found in this project.<br>
+      <span>Point Orbit at a codebase: <code>node server.js /path/to/project</code></span>
+    </div>
+
+    <div id="scope-overlay" class="scope-overlay" hidden></div>
+
+    <!-- VSCode-style minimap / navigator -->
+    <div id="minimap" hidden>
+      <div class="minimap-head">
+        <span>Navigator</span>
+        <button id="minimap-toggle" title="Hide navigator">–</button>
+      </div>
+      <svg id="minimap-svg" viewBox="0 0 220 150" preserveAspectRatio="none">
+        <g id="minimap-dots"></g>
+        <rect id="minimap-viewport" x="0" y="0" width="0" height="0"></rect>
+      </svg>
+    </div>
+  </main>
+
+  <aside id="inspector" class="inspector" hidden>
+    <div class="insp-head">
+      <div>
+        <div id="insp-title" class="insp-title"></div>
+        <div id="insp-sub" class="insp-sub"></div>
+      </div>
+      <button id="insp-close" title="Close">✕</button>
+    </div>
+    <div id="insp-body" class="insp-body"></div>
+  </aside>
+
+  <div id="toasts"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
