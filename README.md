@@ -5,7 +5,7 @@ workflow canvases. Orbit statically analyzes a project, maps every component
 and the connections between them, and renders the result as an animated flow
 graph that updates **live** as files change on disk.
 
-![reference](flowInput.png)
+![Orbit dashboard showing a live component graph](orbit.png)
 
 ## Table of contents
 
