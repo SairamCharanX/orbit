@@ -14,12 +14,13 @@ const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
 const { analyzeProject, LANGS, IGNORED_DIRS } = require('./src/analyzer');
+const { isInfraCandidate, INFRA_DOT_DIRS, INFRA_DOT_FILES } = require('./src/infra');
 
 // --- CLI ---------------------------------------------------------------
 
 const args = process.argv.slice(2);
 let projectRoot = null;
-let port = 4400;
+let port = parseInt(process.env.PORT, 10) || 4400;
 for (let i = 0; i < args.length; i++) {
   if (args[i] === '--port' || args[i] === '-p') port = parseInt(args[++i], 10) || 4400;
   else if (!args[i].startsWith('-')) projectRoot = args[i];
@@ -47,7 +48,7 @@ function summarizeGraph(fullGraph) {
   return {
     meta: fullGraph.meta,
     modules: fullGraph.modules,
-    fileIndex: fullGraph.nodes.map(n => ({ id: n.id, dir: n.dir, lang: n.lang })),
+    fileIndex: fullGraph.nodes.map(n => ({ id: n.id, dir: n.dir, lang: n.lang, domain: n.domain })),
   };
 }
 
@@ -102,8 +103,15 @@ let debounce = null;
 function isRelevant(rel) {
   if (!rel) return false;
   const parts = rel.split(path.sep);
-  if (parts.some(p => IGNORED_DIRS.has(p) || p.startsWith('.'))) return false;
-  return !!LANGS[path.extname(rel).toLowerCase()];
+  if (parts.some(p => IGNORED_DIRS.has(p))) return false;
+  const base = path.basename(rel);
+  // Allow dotted paths only inside the small infra allowlist (CI configs, etc.).
+  const dotParts = parts.filter(p => p.startsWith('.') && p !== '.');
+  if (dotParts.length) {
+    const allowed = parts.some(p => INFRA_DOT_DIRS.has(p)) || INFRA_DOT_FILES.has(base.toLowerCase());
+    if (!allowed) return false;
+  }
+  return !!LANGS[path.extname(rel).toLowerCase()] || isInfraCandidate(base);
 }
 
 function onFsEvent(_type, filename) {

@@ -89,6 +89,16 @@ html, body {
 }
 .tool-btn:hover { color: var(--text); border-color: #4a4a4a; }
 .tool-btn .bolt { width: 13px; height: 13px; fill: currentColor; }
+/* Below a comfortable width, collapse icon buttons to icon-only so the top
+   bar's center and right zones never overlap. Tooltips keep them discoverable. */
+@media (max-width: 1180px) {
+  .tool-btn .btn-label { display: none; }
+  #search { width: 200px; }
+}
+@media (max-width: 980px) {
+  #search { width: 150px; }
+  #fit-btn { display: none; }
+}
 .toggle-btn.active {
   color: var(--accent); border-color: #2f6a45; background: #10231a;
 }
@@ -295,6 +305,10 @@ body.inspecting #minimap { display: none; }
 }
 .node.dim { opacity: .18; }
 
+/* Infrastructure nodes: dashed, cooler-toned card to separate them from code. */
+.node.infra .card { stroke: #8f9bc0; stroke-dasharray: 5 3; }
+.node.infra.selected .card { stroke: var(--accent); stroke-dasharray: none; }
+
 .node .icon { stroke: var(--text); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .node .icon.fill { fill: var(--text); stroke: none; }
 
@@ -370,6 +384,22 @@ body.inspecting #minimap { display: none; }
   border-radius: 10px; padding: 2px 10px; letter-spacing: 1px;
   text-transform: uppercase; color: var(--bg); font-weight: 700;
 }
+.type-badge.domain {
+  background: transparent; color: #9aa5c0; border: 1px solid #3a4256;
+}
+
+/* Detected frameworks / databases / queues */
+.tech-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 10px;
+  background: var(--panel-2); border: 1px solid #33384a; border-radius: 10px;
+  padding: 2px 8px; margin: 2px 3px 2px 0; color: var(--text);
+}
+.tech-chip .tech-kind { color: var(--text-dim); font-size: 9px; text-transform: uppercase; letter-spacing: .5px; }
+.tech-chip[data-kind="database"] { border-color: #5a3f7e; }
+.tech-chip[data-kind="cache"]    { border-color: #7e5a3f; }
+.tech-chip[data-kind="queue"]    { border-color: #7e6a3f; }
+.tech-chip[data-kind="framework"], .tech-chip[data-kind="orm"] { border-color: #3f5a7e; }
 
 pre.preview {
   background: #0c0c0c; border: 1px solid #262626; border-radius: 8px;

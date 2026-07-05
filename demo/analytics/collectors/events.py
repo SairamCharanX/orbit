@@ -2,6 +2,8 @@
 
 import json
 
+import redis
+
 
 class EventCollector:
     def __init__(self, source: str):

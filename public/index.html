@@ -44,9 +44,13 @@
     <!-- Zone 3: view tools + status -->
     <div class="zone zone-right">
       <button id="fit-btn" class="tool-btn" title="Fit map to screen (F)">Fit</button>
+      <button id="infra-toggle" class="tool-btn toggle-btn active" title="Hide infrastructure components (I)">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="bolt"><path d="M12 2 L21 7 V17 L12 22 L3 17 V7 Z M3 7 L12 12 L21 7 M12 12 V22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+        <span class="btn-label">Infra</span>
+      </button>
       <button id="power-scroll" class="tool-btn toggle-btn" title="Power Scrolling: faster zoom & pan (P)">
         <svg viewBox="0 0 24 24" aria-hidden="true" class="bolt"><path d="M13 2 L4.5 13.2 H10.6 L9.2 22 L19.5 9.8 H12.6 Z"/></svg>
-        Power Scroll
+        <span class="btn-label">Power Scroll</span>
       </button>
       <span id="live" class="live"><span class="live-dot"></span>LIVE</span>
     </div>

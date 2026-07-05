@@ -1,5 +1,7 @@
 """Warehouse writer — batches metric rows into the analytics database."""
 
+import psycopg2
+
 
 class Warehouse:
     def __init__(self, dsn: str):

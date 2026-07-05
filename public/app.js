@@ -16,11 +16,20 @@ const LANG_COLORS = {
   java: '#f0955c', csharp: '#b58cf0', go: '#5cd6d6', kotlin: '#e08cc0',
   rust: '#e0a06c', ruby: '#f07070', php: '#9aa5f0', c: '#9aa0a6',
   cpp: '#7f9ff0', swift: '#f0a05c', scala: '#e05c5c', vue: '#5cd69a',
+  dart: '#4fc3f7', elixir: '#a98cd6', clojure: '#8ce08c', lua: '#6f8cff',
+  shell: '#8fbf6f', sql: '#e0b45c', perl: '#c76fa0', haskell: '#a06cd6',
+  groovy: '#7fd4d4', r: '#6c9ded',
+  // Infrastructure "languages"
+  docker: '#2f9ceb', compose: '#3f6fe0', kubernetes: '#6c8cff',
+  helm: '#5c9ded', terraform: '#a06cf0', cicd: '#9aa0a6',
 };
 
 const TYPE_COLORS = {
   entrypoint: '#6ee7a0', api: '#6cb6ff', service: '#f2d55c', data: '#b58cf0',
   config: '#9aa0a6', ui: '#f07caa', util: '#5cd6d6', test: '#f0955c', module: '#d0d0d0',
+  // Infrastructure node types
+  container: '#6cb6ff', datastore: '#b58cf0', cache: '#f0955c', queue: '#e0b050',
+  proxy: '#5cd6d6', cloud: '#8a9af0', pipeline: '#7fd47f', infra: '#9aa0a6',
 };
 
 // 24x24 icon paths per component type (n8n-style pictograms).
@@ -34,6 +43,15 @@ const ICONS = {
   util:       { d: 'M20.5 6.5 a5 5 0 0 1-6.6 6.6 L7 20 a2.1 2.1 0 0 1-3-3 l6.9-6.9 a5 5 0 0 1 6.6-6.6 l-3.2 3.2 2 2 Z' },
   test:       { d: 'M9.5 3 h5 M10.5 3 v6 L5 18.5 a1.8 1.8 0 0 0 1.6 2.5 h10.8 a1.8 1.8 0 0 0 1.6-2.5 L13.5 9 V3 M7.5 15 h9' },
   module:     { d: 'M9 7 l-5 5 5 5 M15 7 l5 5-5 5' },
+  // Infrastructure pictograms
+  container:  { d: 'M12 2 L21 7 V17 L12 22 L3 17 V7 Z M3 7 L12 12 L21 7 M12 12 V22' },
+  datastore:  { d: 'M12 3 c-4.4 0-8 1.3-8 3 v12 c0 1.7 3.6 3 8 3 s8-1.3 8-3 V6 c0-1.7-3.6-3-8-3 M4 6 c0 1.7 3.6 3 8 3 s8-1.3 8-3 M4 12 c0 1.7 3.6 3 8 3 s8-1.3 8-3' },
+  cache:      { d: 'M12 3 L2 8 L12 13 L22 8 Z M2 12 L12 17 L22 12 M2 16 L12 21 L22 16' },
+  queue:      { d: 'M4 7 h9 M4 12 h9 M4 17 h9 M15 12 h4 M17 9 l3 3 l-3 3' },
+  proxy:      { d: 'M12 2 L22 12 L12 22 L2 12 Z M8 12 h8 M12 8 v8' },
+  cloud:      { d: 'M7.5 18 A4.5 4.5 0 0 1 7 9 A5.5 5.5 0 0 1 17.5 10.4 A3.8 3.8 0 0 1 17 18 Z' },
+  pipeline:   { fill: true, d: 'M4 4 L11 12 L4 20 Z M13 4 L20 12 L13 20 Z' },
+  infra:      { d: 'M12 3 L20 7.5 V16.5 L12 21 L4 16.5 V7.5 Z M12 9 a3 3 0 1 0 0 6 a3 3 0 1 0 0 -6' },
 };
 
 const state = {
@@ -49,6 +67,7 @@ const state = {
   loadingFullGraph: false,
   connected: false,
   filter: { lang: null, subtree: null },  // filter-first scoping for large repos
+  showInfra: true,                         // toggle infrastructure components on/off
   powerScroll: false,                      // boosted zoom sensitivity
   minimapCollapsed: false,
 };
@@ -179,11 +198,13 @@ function scopedData() {
   const raw = currentData();
   const f = state.filter;
   let nodes = raw.nodes;
+  if (!state.showInfra) nodes = nodes.filter(n => n.domain !== 'infra');
   if (f.lang) nodes = nodes.filter(n => n.lang === f.lang);
   if (f.subtree) nodes = nodes.filter(n => inSubtree(n, f.subtree));
   const ids = new Set(nodes.map(n => n.id));
   const edges = raw.edges.filter(e => ids.has(e.source) && ids.has(e.target));
-  return { nodes, edges, total: raw.nodes.length, filtered: !!(f.lang || f.subtree) };
+  const infraHidden = !state.showInfra && raw.nodes.some(n => n.domain === 'infra');
+  return { nodes, edges, total: raw.nodes.length, filtered: !!(f.lang || f.subtree || infraHidden) };
 }
 
 // Whether the active view is too large to render unfiltered.
@@ -389,6 +410,7 @@ function render() {
     const g = el('g', { class: 'node', transform: `translate(${p.x},${p.y})` });
     g.dataset.id = n.id;
     if (state.selected === n.id) g.classList.add('selected');
+    if (n.domain === 'infra') g.classList.add('infra');
     if ((searchActive && !matched.has(n.id)) ||
         (state.selected && !selectedNeighbors.has(n.id))) g.classList.add('dim');
 
@@ -799,11 +821,28 @@ function selectNode(id) {
     ? list.map(e => `<a class="dep-link ${cls}" data-goto="${e[key]}"><span class="arrow">${arrow}</span>${e[key]}${e.count ? ` <span style="color:var(--text-dim)">×${e.count}</span>` : ''}</a>`).join('')
     : '<div style="color:var(--text-dim);font-family:var(--mono)">none</div>';
 
+  const m = n.meta || {};
+  const infraMeta = n.domain === 'infra' ? `
+    <div class="insp-section">
+      ${n.kind ? `<div class="kv"><span class="k">kind</span><span>${n.kind}</span></div>` : ''}
+      ${m.image ? `<div class="kv"><span class="k">image</span><span>${m.image}</span></div>` : ''}
+      ${m.resourceType ? `<div class="kv"><span class="k">resource</span><span>${m.resourceType}</span></div>` : ''}
+      ${m.kubeKind ? `<div class="kv"><span class="k">kubernetes</span><span>${m.kubeKind}</span></div>` : ''}
+      ${m.jobs ? `<div class="kv"><span class="k">jobs</span><span>${m.jobs}</span></div>` : ''}
+      ${m.ports && m.ports.length ? `<div class="kv"><span class="k">ports</span><span>${m.ports.join(', ')}</span></div>` : ''}
+    </div>` : '';
+  const techSection = (n.tech && n.tech.length) ? `
+    <div class="insp-section"><h4>Detected tech</h4>
+      ${n.tech.map(t => `<span class="tech-chip" data-kind="${t.kind}">${t.name}<span class="tech-kind">${t.kind}</span></span>`).join('')}
+    </div>` : '';
+
   body.innerHTML = `
     <div class="insp-section">
       <span class="type-badge" style="background:${typeColor}">${n.type}</span>
       <span class="type-badge" style="background:${LANG_COLORS[n.lang] || '#888'}">${n.lang}</span>
+      ${n.domain === 'infra' ? '<span class="type-badge domain">infra</span>' : ''}
     </div>
+    ${infraMeta}
     <div class="insp-section">
       ${state.view === 'files'
         ? `<div class="kv"><span class="k">lines</span><span>${n.loc}</span></div>
@@ -814,6 +853,7 @@ function selectNode(id) {
       <div class="kv"><span class="k">dependencies</span><span>${outs.length}</span></div>
       <div class="kv"><span class="k">dependents</span><span>${ins.length}</span></div>
     </div>
+    ${techSection}
     <div class="insp-section"><h4>Depends on →</h4>${depList(outs, 'target', '', '→')}</div>
     <div class="insp-section"><h4>← Used by</h4>${depList(ins, 'source', 'incoming', '←')}</div>
     ${n.externals && n.externals.length ? `
@@ -826,7 +866,7 @@ function selectNode(id) {
   body.querySelectorAll('[data-goto]').forEach(a =>
     a.addEventListener('click', () => selectNode(a.dataset.goto)));
 
-  if (state.view === 'files') {
+  if (state.view === 'files' && !id.includes('#')) {
     fetch(`/api/file?path=${encodeURIComponent(id)}`)
       .then(r => r.json())
       .then(f => {
@@ -935,12 +975,25 @@ function setPowerScroll(on) {
 }
 $('#power-scroll').addEventListener('click', () => setPowerScroll(!state.powerScroll));
 
+function setShowInfra(on) {
+  state.showInfra = on;
+  const btn = $('#infra-toggle');
+  btn.classList.toggle('active', on);
+  btn.title = on ? 'Hide infrastructure components (I)' : 'Show infrastructure components (I)';
+  state.selected = null;
+  $('#inspector').hidden = true;
+  render();
+  fitToScreen();
+}
+$('#infra-toggle').addEventListener('click', () => setShowInfra(!state.showInfra));
+
 const typingInSearch = () => document.activeElement === $('#search');
 window.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape') selectNode(null);
   if (typingInSearch()) return;
   if (ev.key === 'f') fitToScreen();
   if (ev.key === 'p') setPowerScroll(!state.powerScroll);
+  if (ev.key === 'i') setShowInfra(!state.showInfra);
   if (ev.key === '/') { ev.preventDefault(); $('#search').focus(); }
 });
 

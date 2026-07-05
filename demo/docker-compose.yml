@@ -1,0 +1,53 @@
+version: "3.9"
+
+services:
+  gateway:
+    build: ./gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - auth
+      - billing
+      - analytics
+
+  auth:
+    build: ./auth-service
+    depends_on:
+      - postgres
+
+  billing:
+    build: ./billing
+    depends_on:
+      - postgres
+      - kafka
+
+  analytics:
+    build:
+      context: ./analytics
+      dockerfile: Dockerfile
+    depends_on:
+      - postgres
+      - redis
+      - kafka
+
+  web:
+    build: ./web
+    ports:
+      - "3000:3000"
+    depends_on:
+      - gateway
+
+  postgres:
+    image: postgres:16
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    ports:
+      - "9092:9092"

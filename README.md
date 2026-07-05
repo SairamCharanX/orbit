@@ -19,6 +19,10 @@ graph that updates **live** as files change on disk.
   - [Component classification](#component-classification)
   - [Module aggregation](#module-aggregation)
   - [Output shape](#output-shape)
+- [Infrastructure mapping](#infrastructure-mapping)
+  - [What is recognized](#what-is-recognized)
+  - [Cross-domain edges](#cross-domain-edges)
+  - [Toggling infrastructure](#toggling-infrastructure)
 - [The server](#the-server)
 - [The dashboard](#the-dashboard)
   - [Layout algorithm](#layout-algorithm)
@@ -35,9 +39,22 @@ graph that updates **live** as files change on disk.
 ## Features
 
 - **Multi-language analysis** — Java, Python, C#, Go, JavaScript/TypeScript,
-  Kotlin, Scala, Rust, Ruby, PHP, C/C++, Vue. Imports, packages, namespaces
-  and includes are resolved to files *inside* the project to build the graph
-  (external/third-party packages are recorded separately, not graphed).
+  Kotlin, Scala, Rust, Ruby, PHP, C/C++, Vue, plus recognition for Dart,
+  Elixir, Clojure, Lua, Shell, SQL, Perl, Haskell, Groovy and R. Imports,
+  packages, namespaces and includes are resolved to files *inside* the project
+  to build the graph (external/third-party packages are recorded separately,
+  not graphed).
+- **Infrastructure mapping** — Dockerfiles, Docker Compose, Kubernetes
+  manifests, Terraform/HCL and CI pipelines (GitHub Actions, GitLab CI,
+  Jenkins) become first-class nodes wired to each other *and to the code they
+  run* — e.g. a `CMD ["node","server.js"]` draws an edge into `server.js`, a
+  compose `depends_on` connects services, and a code file that imports `pg`
+  links to the `postgres` service. Toggle the whole infrastructure layer on/off
+  from the top bar (or `I`). See [Infrastructure mapping](#infrastructure-mapping).
+- **Framework & datastore recognition** — every node is tagged with the
+  frameworks, ORMs, databases, caches and message queues it uses (Express,
+  Django, Spring, React, Prisma, SQLAlchemy, GORM, PostgreSQL, Redis, Kafka,
+  and more), detected from both dependencies and container images.
 - **Live dashboard** — a recursive file watcher re-analyzes the whole project
   on every save (debounced 250ms) and streams the updated graph plus a
   change event over Server-Sent Events. Changed components pulse green,
@@ -141,10 +158,14 @@ directory-stack traversal starting at the project root. It:
   `vendor`, `coverage`, `.next`, `.nuxt`, `.pytest_cache`, `.mypy_cache`,
   `site-packages`, `Pods`, `DerivedData`.
 - Skips dotfiles/dot-directories (anything starting with `.`, except the
-  root itself).
-- Only collects files whose extension is a key in the `LANGS` map (see
-  table below), and only if they're ≤ 1.5 MB (`MAX_FILE_BYTES`), to avoid
-  choking on generated/minified/vendored blobs.
+  root itself) — with a small allowlist so CI configs under `.github`,
+  `.gitlab` and `.circleci` (and `.gitlab-ci.yml`) are still discovered.
+- Collects two buckets, each ≤ 1.5 MB (`MAX_FILE_BYTES`) to avoid choking on
+  generated/minified/vendored blobs: **code files** whose extension is a key
+  in the `LANGS` map (see table below), and **infrastructure candidates**
+  (Dockerfiles, `*.yml`/`*.yaml`, `*.tf`/`*.tfvars`/`*.hcl`, `Jenkinsfile`) —
+  the latter are content-sniffed in [`src/infra.js`](src/infra.js) and dropped
+  if they aren't actually infrastructure. See [Infrastructure mapping](#infrastructure-mapping).
 - Returns absolute paths, sorted, for deterministic output.
 
 | Extension(s) | Language tag |
@@ -164,6 +185,7 @@ directory-stack traversal starting at the project root. It:
 | `.swift` | `swift` |
 | `.scala` | `scala` |
 | `.vue` | `vue` |
+| `.dart` `.ex`/`.exs` `.clj`/`.cljs` `.lua` `.sh`/`.bash` `.sql` `.pl`/`.pm` `.hs` `.groovy` `.r` | `dart` `elixir` `clojure` `lua` `shell` `sql` `perl` `haskell` `groovy` `r` — recognized and graphed as nodes; import resolution is best-effort |
 
 ### Per-language extraction & resolution
 
@@ -238,24 +260,82 @@ top-level files) into a second graph used by the **Modules** view:
 {
   "meta": {
     "root": "/abs/path", "name": "project-name",
-    "generatedAt": "ISO-8601", "files": 25, "edges": 33,
-    "languages": { "python": 5, "java": 6, "...": 0 }
+    "generatedAt": "ISO-8601", "files": 46, "edges": 53, "infra": 21,
+    "languages": { "python": 5, "java": 6, "compose": 8, "terraform": 6, "...": 0 }
   },
   "nodes": [
     { "id": "auth-service/src/.../Main.java", "label": "Main.java",
       "dir": "auth-service/src/...", "lang": "java", "type": "entrypoint",
-      "loc": 12, "size": 412, "pkg": "com.demo.auth",
-      "externals": [], "out": 3, "in": 0 }
+      "domain": "code", "loc": 12, "size": 412, "pkg": "com.demo.auth",
+      "externals": [], "tech": [], "out": 3, "in": 0 },
+    // Infrastructure nodes carry domain:"infra", a tech list and a meta blob.
+    { "id": "docker-compose.yml#postgres", "label": "postgres",
+      "dir": "", "lang": "compose", "type": "datastore", "domain": "infra",
+      "tech": [ { "id": "postgres", "name": "PostgreSQL", "kind": "database" } ],
+      "meta": { "image": "postgres:16", "ports": ["5432:5432"] },
+      "kind": "compose service", "out": 0, "in": 4 }
   ],
-  "edges": [ { "source": "a/File.js", "target": "b/Other.js" } ],
+  "edges": [
+    { "source": "a/File.js", "target": "b/Other.js" },
+    { "source": "Dockerfile", "target": "server.js", "rel": "runs" },
+    { "source": "warehouse.py", "target": "docker-compose.yml#postgres",
+      "rel": "connects", "inferred": true }
+  ],
   "modules": {
     "nodes": [ { "id": "auth-service/.../service", "label": "service",
       "dir": "...", "files": 2, "loc": 40, "lang": "java", "type": "service",
-      "in": 2, "out": 1 } ],
+      "domain": "code", "in": 2, "out": 1 } ],
     "edges": [ { "source": "a/dir", "target": "b/dir", "count": 2 } ]
   }
 }
 ```
+
+## Infrastructure mapping
+
+Beyond source code, Orbit reads the files that *deploy and connect* it, turning
+them into infrastructure nodes rendered alongside the code on the same canvas
+(dashed, cooler-toned cards). This lives in [`src/infra.js`](src/infra.js) — a
+zero-dependency subset parser for YAML, HCL and Dockerfiles plus a technology
+signature table — and is invoked by the analyzer after the code pass.
+
+### What is recognized
+
+| Source | Nodes produced | Node type(s) |
+| --- | --- | --- |
+| **Dockerfile** (`Dockerfile`, `*.dockerfile`) | one per file | `container` |
+| **Docker Compose** (`docker-compose.yml`, `compose.yml`) | one per service | `container`, or `datastore` / `cache` / `queue` / `proxy` by image |
+| **Kubernetes** (`*.yaml` with `apiVersion`+`kind`) | one per object | `container` (workloads), `proxy` (Service/Ingress), `datastore` (PVC), `config` (ConfigMap/Secret) |
+| **Terraform / HCL** (`*.tf`, `*.tfvars`) | one per `resource`/`module`/`data` | `datastore`, `cache`, `queue`, `proxy` or `cloud` by resource type |
+| **CI/CD** (`.github/workflows/*`, `.gitlab-ci.yml`, `Jenkinsfile`) | one per pipeline | `pipeline` |
+
+Container images and code dependencies are matched against a signature table to
+recognize **databases** (PostgreSQL, MySQL, MongoDB, Elasticsearch, Cassandra,
+DynamoDB, …), **caches** (Redis, Memcached), **message queues** (Kafka,
+RabbitMQ, NATS, SQS/SNS), **web frameworks** (Express, NestJS, React, Next.js,
+Vue, Angular, Django, Flask, FastAPI, Spring, Rails, Laravel, Gin, ASP.NET, …)
+and **ORMs** (Prisma, TypeORM, Sequelize, SQLAlchemy, GORM, Hibernate, EF Core).
+
+### Cross-domain edges
+
+The payoff is that infrastructure and code end up in **one connected graph**
+rather than two separate diagrams:
+
+- A compose service's `build:` links to the **Dockerfile** it builds from.
+- A Dockerfile's `CMD` / `ENTRYPOINT` links to the **code entry file** it runs
+  (`node server.js` → `server.js`, `python app.py` → `app.py`).
+- Compose `depends_on` connects services to each other; Terraform resources are
+  wired by their interpolated references (`aws_db_instance.x` → `aws_db_subnet_group.y`).
+- A code file that uses a technology (e.g. imports `pg` / `psycopg2`) links to
+  the matching datastore when exactly one instance of it exists — surfaced as an
+  `inferred` edge and capped so large repos can't produce a hairball.
+
+### Toggling infrastructure
+
+Infrastructure is shown by default. The **Infra** toggle in the top bar (or the
+`I` shortcut) hides or reveals the entire infrastructure layer — nodes and every
+edge touching them — in both Modules and Files views. Each infra "language"
+(`docker`, `compose`, `kubernetes`, `terraform`, `cicd`) also appears as a
+clickable chip in the language bar for filtering.
 
 ## The server
 
@@ -329,9 +409,10 @@ Everything is hand-built SVG (no charting library):
 | Search/filter | Type in the search box, or press `/` to focus it |
 | Fit graph to screen | Click **Fit**, or press `f` |
 | Switch granularity | **Modules** / **Files** toggle in the top bar |
+| Show/hide infrastructure | Toggle **Infra** in the top bar, or press `i` |
 
 The chrome is organized into a fixed **top bar** (logo + project name · search +
-Modules/Files · Fit + Power Scroll + LIVE status) and a **sub-toolbar**
+Modules/Files · Fit + Infra + Power Scroll + LIVE status) and a **sub-toolbar**
 (component/connection counts · language filter chips · subtree drill-down),
 leaving the entire area below for the graph. The **Navigator minimap** and the
 **Inspector** share the top-right corner — the minimap is shown for navigation
@@ -340,8 +421,10 @@ and hides while the Inspector is open.
 Selecting a node dims everything except itself and its direct
 neighbors, and opens the **Inspector** (right panel) showing: type + language
 badges, file/line/size stats, the dependency and dependent lists (click any
-entry to jump to that node), external packages used, and — in Files view —
-a live-fetched preview of the first 60 lines of source.
+entry to jump to that node), detected tech (frameworks/databases), external
+packages used, and — in Files view — a live-fetched preview of the first 60
+lines of source. Infrastructure nodes additionally show their kind, image,
+ports and resource type.
 
 ### Filter-first scaling
 
@@ -391,15 +474,16 @@ retries every 2 seconds.
 ## Project structure
 
 ```
-flow/
+orbit/
 ├── server.js              # HTTP server, SSE broadcast, file watcher
 ├── src/
-│   └── analyzer.js        # Multi-language walk/extract/resolve/classify
+│   ├── analyzer.js        # Multi-language walk/extract/resolve/classify
+│   └── infra.js           # Docker/Compose/K8s/Terraform/CI + tech signatures
 ├── public/
 │   ├── index.html         # Dashboard shell
 │   ├── style.css          # n8n-style dark theme, dot grid, animations
 │   └── app.js             # Layout engine, SVG rendering, interactions, SSE client
-├── demo/                  # Bundled 5-language sample project (see below)
+├── demo/                  # Bundled polyglot sample project + infra (see below)
 ├── package.json
 ├── .claude/launch.json    # Preview-tool launch config (npm run demo)
 └── README.md
@@ -408,7 +492,7 @@ flow/
 ## The bundled demo
 
 `demo/` is a small polyglot system used for development and screenshots —
-25 files, 33 resolved cross-file connections, 5 languages:
+5 code languages plus a full infrastructure layer:
 
 | Service | Language | Shape |
 |---|---|---|
@@ -417,6 +501,13 @@ flow/
 | `analytics/` | Python | `app.py` (entrypoint) → `pipeline.py` (service) → `collectors/events.py` + `storage/warehouse.py` (data) + `metrics.py` |
 | `billing/` | C# | `Program.cs` (entrypoint) → `Api/InvoiceController` → `Services/InvoiceService` → `Data/BillingContext` + `Models/Invoice` |
 | `web/` | JavaScript | `index.js` (entrypoint) → `api/client.js` + `components/Dashboard.js` → `components/InvoiceTable.js` → `utils/format.js` |
+
+Its infrastructure layer exercises every recognizer: a `docker-compose.yml`
+(services + `postgres`/`redis`/`kafka`), per-service `Dockerfile`s that link
+back to each code entrypoint, Kubernetes manifests (`k8s/gateway.yaml`),
+Terraform (`infra/main.tf`) and a GitHub Actions workflow — plus a few Python
+files that import `psycopg2` / `redis` / `kafka` so the code-to-datastore edges
+light up. All told: 46 components and 53 connections.
 
 Run it with `npm run demo` (equivalent to `node server.js demo`).
 

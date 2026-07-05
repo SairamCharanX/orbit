@@ -12,6 +12,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { analyzeInfrastructure, detectTech, isInfraCandidate, INFRA_DOT_DIRS, INFRA_DOT_FILES } = require('./infra');
 
 const IGNORED_DIRS = new Set([
   'node_modules', '.git', '.hg', '.svn', '.idea', '.vscode', '__pycache__',
@@ -27,6 +28,11 @@ const LANGS = {
   '.kt': 'kotlin', '.kts': 'kotlin', '.rs': 'rust', '.rb': 'ruby',
   '.php': 'php', '.c': 'c', '.h': 'c', '.cpp': 'cpp', '.cc': 'cpp',
   '.hpp': 'cpp', '.swift': 'swift', '.scala': 'scala', '.vue': 'vue',
+  // Broader recognition (nodes are graphed; import resolution is best-effort).
+  '.dart': 'dart', '.ex': 'elixir', '.exs': 'elixir', '.clj': 'clojure',
+  '.cljs': 'clojure', '.lua': 'lua', '.sh': 'shell', '.bash': 'shell',
+  '.sql': 'sql', '.pl': 'perl', '.pm': 'perl', '.hs': 'haskell',
+  '.groovy': 'groovy', '.r': 'r', '.R': 'r',
 };
 
 const MAX_FILE_BYTES = 1.5 * 1024 * 1024;
@@ -36,7 +42,8 @@ const MAX_FILE_BYTES = 1.5 * 1024 * 1024;
 // ---------------------------------------------------------------------------
 
 function walk(root) {
-  const files = [];
+  const code = [];
+  const infra = [];
   const stack = [root];
   while (stack.length) {
     const dir = stack.pop();
@@ -44,18 +51,26 @@ function walk(root) {
     try { entries = fs.readdirSync(dir, { withFileTypes: true }); }
     catch { continue; }
     for (const e of entries) {
-      if (e.name.startsWith('.') && e.name !== '.') continue;
+      const isDot = e.name.startsWith('.') && e.name !== '.';
       const full = path.join(dir, e.name);
       if (e.isDirectory()) {
+        // Skip dot-dirs except a small allowlist that holds CI/infra configs.
+        if (isDot) { if (INFRA_DOT_DIRS.has(e.name)) stack.push(full); continue; }
         if (!IGNORED_DIRS.has(e.name)) stack.push(full);
-      } else if (e.isFile() && LANGS[path.extname(e.name).toLowerCase()]) {
+      } else if (e.isFile()) {
+        if (isDot && !INFRA_DOT_FILES.has(e.name.toLowerCase())) continue;
+        const ext = path.extname(e.name).toLowerCase();
+        const isCode = !!LANGS[ext];
+        const isInfra = !isCode && isInfraCandidate(e.name);
+        if (!isCode && !isInfra) continue;
         try {
-          if (fs.statSync(full).size <= MAX_FILE_BYTES) files.push(full);
-        } catch { /* transient file, skip */ }
+          if (fs.statSync(full).size > MAX_FILE_BYTES) continue;
+        } catch { continue; }
+        (isCode ? code : infra).push(full);
       }
     }
   }
-  return files.sort();
+  return { code: code.sort(), infra: infra.sort() };
 }
 
 // ---------------------------------------------------------------------------
@@ -252,7 +267,8 @@ function resolvePythonRef(fromFile, ref, fileSet, rootPrefixes) {
 
 function analyzeProject(root) {
   root = path.resolve(root);
-  const absFiles = walk(root);
+  const walked = walk(root);
+  const absFiles = walked.code;
   const relFiles = absFiles.map(f => path.relative(root, f));
   const fileSet = new Set(relFiles);
 
@@ -428,16 +444,19 @@ function analyzeProject(root) {
   const langCounts = {};
   for (const info of infos.values()) {
     langCounts[info.lang] = (langCounts[info.lang] || 0) + 1;
+    const externals = [...info.externals].sort();
     nodes.push({
       id: info.rel,
       label: path.basename(info.rel),
       dir: path.dirname(info.rel) === '.' ? '' : path.dirname(info.rel),
       lang: info.lang,
       type: info.type,
+      domain: 'code',
       loc: info.loc,
       size: info.size,
       pkg: info.pkg || '',
-      externals: [...info.externals].sort(),
+      externals,
+      tech: detectTech(externals),
       out: info.deps.size,
       in: 0,
     });
@@ -451,6 +470,22 @@ function analyzeProject(root) {
     }
   }
 
+  // Infrastructure pass: read the collected infra files, turn them into nodes
+  // and edges, and wire them to the code they run / connect to.
+  const infraFiles = [];
+  for (const abs of walked.infra) {
+    let src;
+    try { src = fs.readFileSync(abs, 'utf8'); } catch { continue; }
+    const rel = path.relative(root, abs);
+    infraFiles.push({ rel, src, loc: src.split('\n').length, size: Buffer.byteLength(src) });
+  }
+  const infra = analyzeInfrastructure(infraFiles, nodes, fileSet);
+  for (const n of infra.nodes) nodes.push(n);
+  for (const e of infra.edges) edges.push(e);
+  for (const [lang, count] of Object.entries(infra.langCounts)) {
+    langCounts[lang] = (langCounts[lang] || 0) + count;
+  }
+
   return {
     meta: {
       root,
@@ -458,6 +493,7 @@ function analyzeProject(root) {
       generatedAt: new Date().toISOString(),
       files: nodes.length,
       edges: edges.length,
+      infra: infra.nodes.length,
       languages: langCounts,
     },
     nodes,
@@ -471,13 +507,23 @@ function analyzeProject(root) {
  * "Modules" view — essential for large projects.
  */
 function buildModuleGraph(nodes, edges) {
-  const moduleOf = (n) => n.dir || '(root)';
+  // Code files aggregate by directory; each infra node stays its own module so
+  // the "toggle infrastructure" control and per-service inspection keep working
+  // in the Modules view.
+  const isInfra = (n) => !!n && n.domain === 'infra';
+  const moduleOf = (n) => (isInfra(n) ? n.id : (n.dir || '(root)'));
   const mods = new Map();
   for (const n of nodes) {
     const key = moduleOf(n);
     if (!mods.has(key)) {
-      mods.set(key, { id: key, label: path.basename(key) || key, dir: path.dirname(key) === '.' ? '' : path.dirname(key),
-                      files: 0, loc: 0, langs: {}, types: {}, in: 0, out: 0 });
+      if (isInfra(n)) {
+        mods.set(key, { id: key, label: n.label, dir: n.dir || '', domain: 'infra',
+          type: n.type, lang: n.lang, tech: n.tech || [], meta: n.meta || {}, kind: n.kind,
+          files: 0, loc: 0, langs: {}, types: {}, in: 0, out: 0, _infra: true });
+      } else {
+        mods.set(key, { id: key, label: path.basename(key) || key, dir: path.dirname(key) === '.' ? '' : path.dirname(key),
+          domain: 'code', files: 0, loc: 0, langs: {}, types: {}, in: 0, out: 0 });
+      }
     }
     const m = mods.get(key);
     m.files++;
@@ -501,11 +547,10 @@ function buildModuleGraph(nodes, edges) {
     mods.get(source).out += count;
     mods.get(target).in += count;
   }
-  const modNodes = [...mods.values()].map(m => ({
-    ...m,
-    lang: Object.entries(m.langs).sort((a, b) => b[1] - a[1])[0][0],
-    type: dominantType(m.types),
-  }));
+  const modNodes = [...mods.values()].map(m => {
+    if (m._infra) { const { _infra, ...rest } = m; return rest; }  // keep explicit lang/type
+    return { ...m, lang: Object.entries(m.langs).sort((a, b) => b[1] - a[1])[0][0], type: dominantType(m.types) };
+  });
   return { nodes: modNodes, edges: modEdges };
 }
 

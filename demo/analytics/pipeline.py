@@ -1,5 +1,7 @@
 """Streaming aggregation pipeline."""
 
+from kafka import KafkaProducer
+
 from analytics.collectors.events import EventCollector
 from analytics.storage.warehouse import Warehouse
 from analytics.metrics import rollup
