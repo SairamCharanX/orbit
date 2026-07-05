@@ -11,22 +11,9 @@
     <!-- Zone 1: identity -->
     <div class="zone zone-left">
       <a class="brand" href="/" title="Orbit">
-        <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
-          <defs>
-            <radialGradient id="planetGrad" cx="35%" cy="30%" r="80%">
-              <stop offset="0%" stop-color="#a8f5c8"/>
-              <stop offset="100%" stop-color="#2fa968"/>
-            </radialGradient>
-          </defs>
-          <g transform="rotate(-28 16 16)">
-            <ellipse cx="16" cy="16" rx="13.5" ry="6" fill="none" stroke="var(--accent)" stroke-width="1.7"/>
-            <circle cx="29.5" cy="16" r="2.3" fill="#e9fff2"/>
-          </g>
-          <circle cx="16" cy="16" r="5.4" fill="url(#planetGrad)"/>
-        </svg>
-        <span class="brand-name">Orbit</span>
+        <span class="brand-name" data-text="Orbit">Orbit</span>
+        <span id="project-name" class="project-name"></span>
       </a>
-      <span id="project-name" class="project-name"></span>
     </div>
 
     <!-- Zone 2: primary controls -->
@@ -98,7 +85,9 @@
         <div id="insp-title" class="insp-title"></div>
         <div id="insp-sub" class="insp-sub"></div>
       </div>
-      <button id="insp-close" title="Close">✕</button>
+      <button id="insp-close" class="icon-btn" title="Close" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6 L18 18 M18 6 L6 18"/></svg>
+      </button>
     </div>
     <div id="insp-body" class="insp-body"></div>
   </aside>

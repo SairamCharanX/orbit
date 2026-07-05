@@ -522,7 +522,7 @@ function buildModuleGraph(nodes, edges) {
           files: 0, loc: 0, langs: {}, types: {}, in: 0, out: 0, _infra: true });
       } else {
         mods.set(key, { id: key, label: path.basename(key) || key, dir: path.dirname(key) === '.' ? '' : path.dirname(key),
-          domain: 'code', files: 0, loc: 0, langs: {}, types: {}, in: 0, out: 0 });
+          domain: 'code', files: 0, loc: 0, langs: {}, types: {}, tech: [], _techSeen: new Set(), in: 0, out: 0 });
       }
     }
     const m = mods.get(key);
@@ -530,6 +530,13 @@ function buildModuleGraph(nodes, edges) {
     m.loc += n.loc;
     m.langs[n.lang] = (m.langs[n.lang] || 0) + 1;
     m.types[n.type] = (m.types[n.type] || 0) + 1;
+    // Roll the frameworks/datastores detected on member files up to the module,
+    // so the Modules view can badge e.g. a "service" module as Spring too.
+    if (m._techSeen) {
+      for (const t of (n.tech || [])) {
+        if (!m._techSeen.has(t.id)) { m._techSeen.add(t.id); m.tech.push(t); }
+      }
+    }
   }
   const nodeById = new Map(nodes.map(n => [n.id, n]));
   const edgeCount = new Map();
@@ -549,7 +556,8 @@ function buildModuleGraph(nodes, edges) {
   }
   const modNodes = [...mods.values()].map(m => {
     if (m._infra) { const { _infra, ...rest } = m; return rest; }  // keep explicit lang/type
-    return { ...m, lang: Object.entries(m.langs).sort((a, b) => b[1] - a[1])[0][0], type: dominantType(m.types) };
+    const { _techSeen, ...rest } = m;
+    return { ...rest, lang: Object.entries(m.langs).sort((a, b) => b[1] - a[1])[0][0], type: dominantType(m.types) };
   });
   return { nodes: modNodes, edges: modEdges };
 }

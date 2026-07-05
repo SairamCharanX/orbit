@@ -10,8 +10,24 @@
   --card-border: #f2f2f2;
   --text: #f2f2f2;
   --text-dim: #8f8f8f;
+
+  /* --accent (green) is reserved for canvas selection + live-change pulses. */
   --accent: #6ee7a0;
+  /* --ui is the calm, professional chrome accent for the bars/controls:
+     search focus, active toggles, filter chips, inspector links. */
+  --ui: #7f9cc4;
+  --ui-soft: #1a2130;
+  --ui-border: #34435c;
+  /* --live is a muted, steady "healthy" tone — no neon, no hard glow. */
+  --live: #6fae95;
+  --live-soft: #14201b;
+  --live-border: #2b4239;
   --warn: #f0b45c;
+
+  /* Retro wordmark palette (cream + warm stripe), kept muted for the dark UI. */
+  --logo-cream: #ece1c4;
+  --logo-stripe: #d1693c;
+
   --mono: "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
   --sans: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
 }
@@ -28,7 +44,7 @@ html, body {
 }
 
 /* Layout heights — the two chrome rows above the canvas. */
-:root { --bar-h: 54px; --subbar-h: 42px; }
+:root { --bar-h: 62px; --subbar-h: 42px; }
 
 /* ---------- top bar (three balanced zones) ---------- */
 
@@ -40,24 +56,42 @@ html, body {
   border-bottom: 1px solid #242424;
 }
 .zone { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.zone-left { justify-self: start; }
+.zone-left { justify-self: start; overflow: hidden; }
 .zone-center { justify-self: center; }
 .zone-right { justify-self: end; }
 
+/* Identity: retro wordmark stacked above the analyzed project's name. */
 .brand {
-  display: flex; align-items: center; gap: 8px; text-decoration: none;
-  white-space: nowrap;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+  text-decoration: none; white-space: nowrap; min-width: 0; line-height: 1;
 }
-.logo { width: 26px; height: 26px; flex: none; }
 .brand-name {
-  font-family: var(--mono); font-size: 16px; font-weight: 600;
-  letter-spacing: .5px; color: var(--text);
+  font-family: "Arial Black", "Helvetica Neue", Impact, var(--sans);
+  font-weight: 900; font-size: 25px; letter-spacing: 1.5px;
+  text-transform: uppercase; line-height: .92;
+  /* Retro "space" fill: cream body with warm horizontal stripes low down. */
+  background: linear-gradient(
+    180deg,
+    var(--logo-cream) 0 56%,
+    var(--logo-stripe) 56% 62%,
+    var(--logo-cream) 62% 70%,
+    var(--logo-stripe) 70% 76%,
+    var(--logo-cream) 76% 84%,
+    var(--logo-stripe) 84% 90%,
+    var(--logo-cream) 90% 100%);
+  -webkit-background-clip: text; background-clip: text;
+  -webkit-text-fill-color: transparent; color: transparent;
+  /* Soft offset shadow for the retro, slightly extruded feel. */
+  filter: drop-shadow(1.5px 1.5px 0 rgba(0,0,0,.55));
 }
 .project-name {
-  color: var(--text-dim); font-weight: 400; font-size: 12.5px;
-  font-family: var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--text-dim); font-weight: 500; font-size: 11px;
+  letter-spacing: 1px; text-transform: uppercase;
+  font-family: var(--mono); max-width: 100%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
-.project-name::before { content: "/ "; color: #4a4a4a; }
+.project-name::before { content: "▸ "; color: var(--logo-stripe); opacity: .7; }
+.project-name:empty { display: none; }
 
 /* search with leading icon */
 .search-wrap { position: relative; display: flex; align-items: center; }
@@ -71,7 +105,7 @@ html, body {
   border: 1px solid #2c2c2c; border-radius: 8px;
   font-family: var(--mono); font-size: 12px; outline: none;
 }
-#search:focus { border-color: var(--accent); }
+#search:focus { border-color: var(--ui); box-shadow: 0 0 0 3px rgba(127,156,196,.12); }
 #search::placeholder { color: #5a5a5a; }
 
 .toggle { display: flex; background: var(--panel); border: 1px solid #2c2c2c; border-radius: 8px; overflow: hidden; }
@@ -98,27 +132,32 @@ html, body {
 @media (max-width: 980px) {
   #search { width: 150px; }
   #fit-btn { display: none; }
+  .brand-name { font-size: 21px; }
+}
+@media (max-width: 760px) {
+  #search { width: 120px; }
+  .project-name { display: none; }
 }
 .toggle-btn.active {
-  color: var(--accent); border-color: #2f6a45; background: #10231a;
+  color: var(--ui); border-color: var(--ui-border); background: var(--ui-soft);
 }
-.toggle-btn.active .bolt { filter: drop-shadow(0 0 4px rgba(110,231,160,.7)); }
 
 .live {
-  display: inline-flex; align-items: center; gap: 6px;
+  display: inline-flex; align-items: center; gap: 7px;
   font-family: var(--mono); font-size: 11px; letter-spacing: 1.5px;
-  color: var(--accent); border: 1px solid #234534; border-radius: 20px;
-  padding: 5px 12px; background: #101a14;
+  color: var(--live); border: 1px solid var(--live-border); border-radius: 20px;
+  padding: 5px 12px; background: var(--live-soft);
 }
 .live.off { color: var(--warn); border-color: #4a3a20; background: #1a1610; }
 .live-dot {
   width: 7px; height: 7px; border-radius: 50%;
   background: currentColor;
-  animation: livepulse 1.6s ease-in-out infinite;
+  animation: livepulse 2.4s ease-in-out infinite;
 }
+/* Calm, steady breathing — opacity only, no expanding neon halo. */
 @keyframes livepulse {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(110,231,160,.5); }
-  50% { opacity: .5; box-shadow: 0 0 0 5px rgba(110,231,160,0); }
+  0%, 100% { opacity: 1; }
+  50% { opacity: .45; }
 }
 
 /* ---------- secondary toolbar (status · languages · filters) ---------- */
@@ -148,7 +187,7 @@ html, body {
 .lang-chip .dot { width: 8px; height: 8px; border-radius: 50%; }
 .lang-chip b { color: var(--text); font-weight: 500; }
 .lang-chip:hover { border-color: #4a4a4a; }
-.lang-chip.active { border-color: var(--accent); color: var(--text); background: #13251a; }
+.lang-chip.active { border-color: var(--ui-border); color: var(--text); background: var(--ui-soft); }
 
 #filter-bar {
   display: flex; gap: 8px; align-items: center; flex: none;
@@ -162,11 +201,11 @@ html, body {
 }
 .filter-pill {
   font-family: var(--mono); font-size: 11px;
-  background: #13251a; border: 1px solid #234534; color: var(--accent);
+  background: var(--ui-soft); border: 1px solid var(--ui-border); color: var(--ui);
   border-radius: 20px; padding: 4px 6px 4px 10px; display: inline-flex; align-items: center; gap: 4px;
 }
 .filter-pill button {
-  background: none; border: none; color: var(--accent); cursor: pointer; font-size: 11px; padding: 0 3px;
+  background: none; border: none; color: var(--ui); cursor: pointer; font-size: 11px; padding: 0 3px;
 }
 #clear-filter {
   font-family: var(--mono); font-size: 11px; background: var(--panel);
@@ -198,7 +237,7 @@ html, body {
   background: var(--panel-2); border: 1px solid #2e2e2e; color: var(--text);
   border-radius: 8px; padding: 7px 12px; display: inline-flex; align-items: center; gap: 7px;
 }
-.scope-chip:hover { border-color: var(--accent); background: #13251a; }
+.scope-chip:hover { border-color: var(--ui-border); background: var(--ui-soft); }
 .scope-chip .dot { width: 9px; height: 9px; border-radius: 50%; }
 .scope-chip b { color: var(--text-dim); font-weight: 500; }
 
@@ -240,7 +279,7 @@ body.inspecting #minimap { display: none; }
 #minimap-svg { display: block; width: 224px; height: 152px; cursor: pointer; }
 #minimap-dots rect { stroke: none; }
 #minimap-viewport {
-  fill: rgba(110,231,160,.12); stroke: var(--accent); stroke-width: 1.4;
+  fill: rgba(127,156,196,.12); stroke: var(--ui); stroke-width: 1.4;
   pointer-events: none;
 }
 #canvas { width: 100%; height: 100%; display: block; }
@@ -280,12 +319,6 @@ body.inspecting #minimap { display: none; }
 
 .edge-hit { fill: none; stroke: transparent; stroke-width: 14; cursor: pointer; }
 
-.edge-label {
-  font-family: var(--mono); font-size: 11px;
-  fill: var(--text-dim);
-}
-.edge-label.dim { opacity: .1; }
-
 .packet { fill: #fff; filter: drop-shadow(0 0 5px rgba(255,255,255,.9)); }
 
 /* ---------- nodes ---------- */
@@ -315,6 +348,14 @@ body.inspecting #minimap { display: none; }
 .node .port-out { fill: var(--text); }
 .node .port-in { fill: var(--text); rx: 3px; }
 
+/* Framework/tech indicator badge — a small chip in the card's lower-right that
+   tells you the component's framework (Spring, React…) or datastore, without
+   competing with the primary type icon at the center. */
+.node .fw-badge-bg { stroke: var(--card); stroke-width: 1.5; }
+.node .fw-glyph { fill: #12140f; stroke: none; }
+.node .fw-glyph.stroked { fill: none; stroke: #12140f; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.node .fw-mono { font-family: var(--mono); font-weight: 700; fill: #12140f; text-anchor: middle; }
+
 .node .nlabel {
   font-family: var(--mono); font-size: 14px; fill: var(--text);
   letter-spacing: .5px;
@@ -343,16 +384,25 @@ body.inspecting #minimap { display: none; }
   box-shadow: 0 12px 40px rgba(0,0,0,.5);
 }
 .insp-head {
-  display: flex; justify-content: space-between; align-items: flex-start;
-  padding: 16px 16px 12px; border-bottom: 1px solid #2a2a2a;
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 10px;
+  padding: 14px 14px 12px; border-bottom: 1px solid #2a2a2a;
 }
-.insp-title { font-family: var(--mono); font-size: 15px; word-break: break-all; }
-.insp-sub { font-size: 11px; color: var(--text-dim); margin-top: 4px; font-family: var(--mono); }
-#insp-close {
-  background: none; border: none; color: var(--text-dim);
-  font-size: 14px; cursor: pointer; padding: 2px 6px;
+.insp-head > div { min-width: 0; }
+.insp-title { font-family: var(--mono); font-size: 15px; word-break: break-word; line-height: 1.3; }
+.insp-sub {
+  font-size: 11px; color: var(--text-dim); margin-top: 4px; font-family: var(--mono);
+  word-break: break-all; line-height: 1.4;
 }
-#insp-close:hover { color: var(--text); }
+/* Compact, self-contained round icon button so the ✕ sits cleanly in the
+   corner instead of drifting against the multi-line title. */
+.icon-btn {
+  flex: none; width: 28px; height: 28px; padding: 0; margin-top: 1px;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--panel-2); border: 1px solid #2e2e2e; border-radius: 8px;
+  color: var(--text-dim); cursor: pointer; transition: color .12s, border-color .12s;
+}
+.icon-btn svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.icon-btn:hover { color: var(--text); border-color: #4a4a4a; }
 
 .insp-body { padding: 12px 16px; overflow-y: auto; font-size: 12px; }
 .insp-section { margin-bottom: 16px; }
@@ -364,14 +414,28 @@ body.inspecting #minimap { display: none; }
 .kv .k { color: var(--text-dim); }
 
 .dep-link {
-  display: block; padding: 5px 8px; margin: 2px 0; border-radius: 6px;
+  display: flex; align-items: baseline; gap: 6px;
+  padding: 6px 9px; margin: 3px 0; border-radius: 6px;
   font-family: var(--mono); font-size: 11px; color: var(--text);
-  background: var(--panel-2); cursor: pointer; word-break: break-all;
-  border: 1px solid transparent;
+  background: var(--panel-2); cursor: pointer;
+  border: 1px solid transparent; overflow: hidden;
 }
 .dep-link:hover { border-color: #3a3a3a; }
-.dep-link .arrow { color: var(--accent); margin-right: 6px; }
+.dep-link .arrow { flex: none; color: var(--ui); }
 .dep-link.incoming .arrow { color: var(--warn); }
+/* Filename reads first; its directory trails, dimmed and truncated. */
+.dep-link .dep-name { flex: none; color: var(--text); }
+.dep-link .dep-path {
+  flex: 1; min-width: 0; color: var(--text-dim); font-size: 10px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.dep-link .dep-count { flex: none; color: var(--text-dim); font-size: 10px; }
+.dep-empty { color: var(--text-dim); font-family: var(--mono); font-size: 11px; padding: 2px 0; }
+
+.section-hint {
+  color: var(--text-dim); font-size: 10.5px; line-height: 1.4;
+  margin: -2px 0 8px; font-family: var(--sans);
+}
 
 .ext-chip {
   display: inline-block; font-family: var(--mono); font-size: 10px;
@@ -415,7 +479,7 @@ pre.preview {
 }
 .toast {
   font-family: var(--mono); font-size: 12px;
-  background: var(--panel); border: 1px solid #2e2e2e; border-left: 3px solid var(--accent);
+  background: var(--panel); border: 1px solid #2e2e2e; border-left: 3px solid var(--ui);
   border-radius: 8px; padding: 9px 14px; color: var(--text);
   animation: toastin .25s ease-out;
   box-shadow: 0 6px 20px rgba(0,0,0,.45);

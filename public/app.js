@@ -39,7 +39,7 @@ const ICONS = {
   service:    { d: 'M12 8 a4 4 0 1 0 0 8 a4 4 0 1 0 0-8 M12 2.5 v3 M12 18.5 v3 M2.5 12 h3 M18.5 12 h3 M5.3 5.3 l2.1 2.1 M16.6 16.6 l2.1 2.1 M18.7 5.3 l-2.1 2.1 M7.4 16.6 l-2.1 2.1' },
   data:       { d: 'M12 3 c-4.4 0-8 1.3-8 3 v12 c0 1.7 3.6 3 8 3 s8-1.3 8-3 V6 c0-1.7-3.6-3-8-3 M4 6 c0 1.7 3.6 3 8 3 s8-1.3 8-3 M4 12 c0 1.7 3.6 3 8 3 s8-1.3 8-3' },
   config:     { d: 'M4 7 h16 M4 12 h16 M4 17 h16 M9 5 v4 M15 10 v4 M7 15 v4' },
-  ui:         { d: 'M16.5 3.5 l4 4 L8 20 l-5 1 1-5 Z M14 6 l4 4' },
+  ui:         { d: 'M3 5.5 h18 v13 h-18 Z M3 9.5 h18 M6 7.5 h0.01 M8.5 7.5 h0.01' },
   util:       { d: 'M20.5 6.5 a5 5 0 0 1-6.6 6.6 L7 20 a2.1 2.1 0 0 1-3-3 l6.9-6.9 a5 5 0 0 1 6.6-6.6 l-3.2 3.2 2 2 Z' },
   test:       { d: 'M9.5 3 h5 M10.5 3 v6 L5 18.5 a1.8 1.8 0 0 0 1.6 2.5 h10.8 a1.8 1.8 0 0 0 1.6-2.5 L13.5 9 V3 M7.5 15 h9' },
   module:     { d: 'M9 7 l-5 5 5 5 M15 7 l5 5-5 5' },
@@ -53,6 +53,75 @@ const ICONS = {
   pipeline:   { fill: true, d: 'M4 4 L11 12 L4 20 Z M13 4 L20 12 L13 20 Z' },
   infra:      { d: 'M12 3 L20 7.5 V16.5 L12 21 L4 16.5 V7.5 Z M12 9 a3 3 0 1 0 0 6 a3 3 0 1 0 0 -6' },
 };
+
+// ---------------------------------------------------------------------------
+// Framework / tech badges
+// ---------------------------------------------------------------------------
+// Each component keeps its type-based primary icon (controller = api globe,
+// service = gear, model/repo = database…). On top of that we stamp a small
+// corner badge naming the *framework or datastore* the component belongs to —
+// Spring, React, Django, PostgreSQL… — so a Spring controller reads as "an API
+// component, and it's Spring", the way the reference request describes.
+//
+// Glyphs are drawn in a 24-unit box and scaled down. `mono` renders 1–2 letters
+// instead of a glyph (a tasteful monogram) for techs without a distinct mark.
+const TECH_BADGES = {
+  // Frameworks
+  react:    { color: '#8ecae6', d: 'M12 10.6 a1.4 1.4 0 1 0 0.01 0 M12 12 m-9 0 a9 3.4 0 1 0 18 0 a9 3.4 0 1 0 -18 0 M12 12 m-9 0 a9 3.4 -60 1 0 18 0 a9 3.4 -60 1 0 -18 0 M12 12 m-9 0 a9 3.4 60 1 0 18 0 a9 3.4 60 1 0 -18 0', stroked: true },
+  vue:      { color: '#83c9a0', d: 'M3 4 h4 l5 8.5 L17 4 h4 L12 20 Z', },
+  angular:  { color: '#d68fb0', d: 'M12 2.5 L21 6 L19.4 18 L12 21.5 L4.6 18 L3 6 Z M12 7 L7.5 16.5 H9.4 L10.3 14.2 H13.7 L14.6 16.5 H16.5 Z M11 12.5 h2 L12 9.8 Z' },
+  svelte:   { color: '#e0a07a', mono: 'Sv' },
+  nextjs:   { color: '#b8c0cc', mono: 'N' },
+  express:  { color: '#a7b58c', mono: 'ex' },
+  nestjs:   { color: '#d68fa0', mono: 'Ne' },
+  django:   { color: '#7bb08f', d: 'M8 3.5 h3 v14.5 c-1.4 .5-2.7 .7-4 .7 -3 0-4.7-1.6-4.7-4.6 0-2.9 1.8-4.7 4.6-4.7 .6 0 1.1 .1 1.6 .3 Z M8 8.4 a2 2 0 0 0-1-.3 c-1.3 0-2 .8-2 2.2 0 1.4 .7 2.1 2 2.1 .3 0 .6 0 1-.2 Z M13.5 3.5 h3 v3 h-3 Z M13.5 8 h3 v10 h-3 Z', color2: true },
+  flask:    { color: '#c9cdd4', d: 'M9.5 3 h5 M10.5 3 v6 L5 18.5 a1.8 1.8 0 0 0 1.6 2.5 h10.8 a1.8 1.8 0 0 0 1.6-2.5 L13.5 9 V3 M7.5 15 h9', stroked: true },
+  fastapi:  { color: '#7bc0b0', mono: 'Fa' },
+  spring:   { color: '#8fc47a', d: 'M20.5 4.2 a10 10 0 1 0 1.4 9.6 c-2.2 3-6 3.4-9.4 2.7 -3.6-.7-5-2.9-5-2.9 0 0 3.7 2 7.4 1 3-.8 4.6-3.4 4.6-6.6 M17 3 c1 1.6 1.4 3 1.4 3', stroked: true },
+  rails:    { color: '#d68a8a', mono: 'Rb' },
+  laravel:  { color: '#d68f8f', mono: 'La' },
+  symfony:  { color: '#b8c0cc', mono: 'Sy' },
+  gin:      { color: '#7bc0c0', mono: 'Gi' },
+  echo:     { color: '#7bc0c0', mono: 'Ec' },
+  fiber:    { color: '#7bc0c0', mono: 'Fi' },
+  aspnet:   { color: '#a99ad6', mono: '.N' },
+  graphql:  { color: '#d68fc0', d: 'M12 2.5 L20 7 V17 L12 21.5 L4 17 V7 Z M12 2.5 L4 17 M12 2.5 L20 17 M4 7 L20 17 M20 7 L4 17', stroked: true },
+  // ORMs / data layers
+  prisma:   { color: '#9aa5c0', mono: 'Pr' },
+  sequelize:{ color: '#8eb0c0', mono: 'Sq' },
+  typeorm:  { color: '#c08e8e', mono: 'To' },
+  sqlalchemy:{ color: '#b08ad6', mono: 'SA' },
+  gorm:     { color: '#7bc0c0', mono: 'Go' },
+  hibernate:{ color: '#a7b58c', mono: 'Hb' },
+  efcore:   { color: '#a99ad6', mono: 'EF' },
+  // Datastores / infra techs (also used when a code node "connects" to one)
+  postgres: { color: '#8ab0d6', d: 'M12 3 c-4.4 0-8 1.3-8 3 v12 c0 1.7 3.6 3 8 3 s8-1.3 8-3 V6 c0-1.7-3.6-3-8-3 M4 6 c0 1.7 3.6 3 8 3 s8-1.3 8-3 M4 12 c0 1.7 3.6 3 8 3 s8-1.3 8-3', stroked: true },
+  mysql:    { color: '#8ab0d6', d: 'M12 3 c-4.4 0-8 1.3-8 3 v12 c0 1.7 3.6 3 8 3 s8-1.3 8-3 V6 c0-1.7-3.6-3-8-3 M4 6 c0 1.7 3.6 3 8 3 s8-1.3 8-3 M4 12 c0 1.7 3.6 3 8 3 s8-1.3 8-3', stroked: true },
+  mongodb:  { color: '#8fc47a', d: 'M12 2.5 c3 4 4.5 7 4.5 10 0 4-2.5 7-4.5 9 -2-2-4.5-5-4.5-9 0-3 1.5-6 4.5-10 Z M12 4 v17', stroked: true },
+  sqlite:   { color: '#8ab0d6', d: 'M12 3 c-4.4 0-8 1.3-8 3 v12 c0 1.7 3.6 3 8 3 s8-1.3 8-3 V6 c0-1.7-3.6-3-8-3 M4 6 c0 1.7 3.6 3 8 3 s8-1.3 8-3', stroked: true },
+  elasticsearch:{ color: '#8ec9a0', mono: 'Es' },
+  redis:    { color: '#d69a7a', d: 'M12 3 L2 8 L12 13 L22 8 Z M2 12 L12 17 L22 12 M2 16 L12 21 L22 16', stroked: true },
+  memcached:{ color: '#d69a7a', mono: 'Mc' },
+  kafka:    { color: '#c9cdd4', d: 'M9 4 a2 2 0 1 0 0.01 0 M9 20 a2 2 0 1 0 0.01 0 M17 12 a2 2 0 1 0 0.01 0 M10.6 5.4 L15.4 10.6 M10.6 18.6 L15.4 13.4', stroked: true },
+  rabbitmq: { color: '#d69a7a', mono: 'Rq' },
+  nats:     { color: '#8ec9a0', mono: 'Na' },
+  sqs:      { color: '#d6b47a', mono: 'SQ' },
+};
+
+// Map a node's tech list to a single badge, preferring the most identity-giving
+// kind (framework > orm > datastore/cache/queue). Returns { id, name, ...glyph }.
+const TECH_KIND_PRIORITY = { framework: 0, orm: 1, database: 2, cache: 3, queue: 4 };
+function badgeForNode(n) {
+  const techs = n.tech || [];
+  if (!techs.length) return null;
+  let best = null;
+  for (const t of techs) {
+    if (!TECH_BADGES[t.id]) continue;
+    const rank = TECH_KIND_PRIORITY[t.kind] ?? 9;
+    if (!best || rank < best.rank) best = { rank, id: t.id, name: t.name, glyph: TECH_BADGES[t.id] };
+  }
+  return best;
+}
 
 const state = {
   graph: null,          // full payload from /api/graph
@@ -88,11 +157,11 @@ const RENDER_EDGE_LIMIT = 2200;
 // Above this many edges, drop the flowing-dash animation and packets so the
 // browser stays responsive on dense slices.
 const MOTION_EDGE_LIMIT = 500;
-// Edge labels are useful on small module graphs, but expensive clutter in a
-// dense slice.
-const EDGE_LABEL_LIMIT = 650;
 
 const $ = (s) => document.querySelector(s);
+const escHtml = (s) => String(s).replace(/[&<>"']/g, c =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const escAttr = escHtml;
 const svgNS = 'http://www.w3.org/2000/svg';
 const el = (tag, attrs = {}) => {
   const e = document.createElementNS(svgNS, tag);
@@ -319,10 +388,56 @@ function edgePath(a, b) {
           L ${x2} ${drop} C ${x2 - 70} ${drop}, ${x2 - 70} ${y2}, ${x2} ${y2}`;
 }
 
+// A short, human "what is this" line shown under the card.
+function subLabel(n) {
+  if (n.domain === 'infra') {
+    // Infra reads by what it *is*, not "1 file · container": prefer the
+    // detected technology (PostgreSQL, Redis…), then its kind (Dockerfile,
+    // compose service, CI/CD pipeline).
+    const tech = (n.tech && n.tech[0] && n.tech[0].name) || '';
+    if (tech) return tech;
+    return n.kind || n.type;
+  }
+  if (state.view === 'files') return n.type;
+  return `${n.files} file${n.files > 1 ? 's' : ''} · ${n.type}`;
+}
+
+// Stamp the small framework/datastore badge in the card's lower-right corner.
+function renderTechBadge(g, n) {
+  const badge = badgeForNode(n);
+  if (!badge) return;
+  const R = 10, cx = NODE_W - 13, cy = NODE_H - 13;
+  const glyph = badge.glyph;
+  const b = el('g', { class: 'fw-badge', transform: `translate(${cx},${cy})` });
+  const title = el('title'); title.textContent = badge.name; b.appendChild(title);
+  b.appendChild(el('circle', { class: 'fw-badge-bg', r: R, fill: glyph.color }));
+  if (glyph.mono) {
+    const t = el('text', { class: 'fw-mono', x: 0, y: 0.5,
+      'font-size': glyph.mono.length > 1 ? 8 : 10, 'dominant-baseline': 'middle' });
+    t.textContent = glyph.mono;
+    b.appendChild(t);
+  } else {
+    // Scale the 24-box glyph down to ~15px and center it in the badge.
+    const s = 0.62;
+    b.appendChild(el('path', {
+      class: 'fw-glyph' + (glyph.stroked ? ' stroked' : ''),
+      d: glyph.d,
+      transform: `translate(${-12 * s},${-12 * s}) scale(${s})`,
+    }));
+  }
+  g.appendChild(b);
+}
+
 function matchesSearch(n) {
   if (!state.search) return true;
   const q = state.search.toLowerCase();
-  return n.id.toLowerCase().includes(q) || (n.type || '').includes(q) || (n.lang || '').includes(q);
+  return n.id.toLowerCase().includes(q) ||
+    (n.label || '').toLowerCase().includes(q) ||
+    (n.type || '').toLowerCase().includes(q) ||
+    (n.lang || '').toLowerCase().includes(q) ||
+    (n.kind || '').toLowerCase().includes(q) ||
+    (n.pkg || '').toLowerCase().includes(q) ||
+    (n.tech || []).some(t => (t.name || '').toLowerCase().includes(q) || (t.id || '').toLowerCase().includes(q));
 }
 
 function render() {
@@ -387,14 +502,6 @@ function render() {
     const p = el('path', { d, class: 'edge' + (hot ? ' hot' : '') + (dim ? ' dim' : '') });
     edgesG.appendChild(p);
 
-    // n8n-style "1 item" count label on aggregated edges.
-    if (e.count && e.count > 0 && edges.length <= EDGE_LABEL_LIMIT) {
-      const mx = (a.x + NODE_W + b.x) / 2, my = (a.y + b.y + NODE_H) / 2 - 10;
-      const label = el('text', { x: mx, y: my, class: 'edge-label' + (dim ? ' dim' : ''), 'text-anchor': 'middle' });
-      label.textContent = `${e.count} ref${e.count > 1 ? 's' : ''}`;
-      edgesG.appendChild(label);
-    }
-
     // Moving packet on hot edges — the "data flowing" effect.
     if (hot && !dim && !reduceMotion) {
       const dot = el('circle', { r: 3.4, class: 'packet' });
@@ -446,22 +553,22 @@ function render() {
       fill: TYPE_COLORS[n.type] || TYPE_COLORS.module,
     }));
 
-    // Labels below the card, like the reference.
+    // Primary label = just the component/file name. The full path lives in the
+    // Inspector, so we don't crowd the canvas with it here.
     const label = el('text', { x: NODE_W / 2, y: NODE_H + 28, class: 'nlabel', 'text-anchor': 'middle' });
     label.textContent = n.label.length > 22 ? n.label.slice(0, 21) + '…' : n.label;
     g.appendChild(label);
 
+    // Concise secondary line: what kind of component it is (not its path).
     const sub = el('text', { x: NODE_W / 2, y: NODE_H + 44, class: 'nsub', 'text-anchor': 'middle' });
-    if (state.view === 'files') {
-      sub.textContent = `${n.type} · ${n.lang}`;
-    } else {
-      const dir = n.dir ? (n.dir.length > 20 ? '…' + n.dir.slice(-19) : n.dir) + '/ · ' : '';
-      sub.textContent = `${dir}${n.files} file${n.files > 1 ? 's' : ''} · ${n.type}`;
-    }
+    sub.textContent = subLabel(n);
     g.appendChild(sub);
 
     // Language dot in the card's top-right corner.
     g.appendChild(el('circle', { cx: NODE_W - 14, cy: 14, r: 4, fill: LANG_COLORS[n.lang] || '#888' }));
+
+    // Framework / datastore badge in the lower-right corner.
+    renderTechBadge(g, n);
 
     attachNodeInteractions(g, n, pos);
     nodesG.appendChild(g);
@@ -817,9 +924,27 @@ function selectNode(id) {
   const body = $('#insp-body');
   const typeColor = TYPE_COLORS[n.type] || '#ccc';
 
+  // Split an id into a leading filename/component and its trailing directory,
+  // so a dependency reads "Foo.java  ·  src/main/…" instead of one long,
+  // wrapping path string.
+  const splitId = (rid) => {
+    const hash = rid.indexOf('#');
+    if (hash !== -1) return { name: rid.slice(hash + 1), dir: rid.slice(0, hash) };
+    const slash = rid.lastIndexOf('/');
+    return slash === -1 ? { name: rid, dir: '' } : { name: rid.slice(slash + 1), dir: rid.slice(0, slash) };
+  };
   const depList = (list, key, cls, arrow) => list.length
-    ? list.map(e => `<a class="dep-link ${cls}" data-goto="${e[key]}"><span class="arrow">${arrow}</span>${e[key]}${e.count ? ` <span style="color:var(--text-dim)">×${e.count}</span>` : ''}</a>`).join('')
-    : '<div style="color:var(--text-dim);font-family:var(--mono)">none</div>';
+    ? list.map(e => {
+        const { name, dir } = splitId(e[key]);
+        const full = escAttr(e[key]);
+        return `<a class="dep-link ${cls}" data-goto="${full}" title="${full}">` +
+          `<span class="arrow">${arrow}</span>` +
+          `<span class="dep-name">${escHtml(name)}</span>` +
+          (dir ? `<span class="dep-path">${escHtml(dir)}</span>` : '') +
+          (e.count ? `<span class="dep-count">×${e.count}</span>` : '') +
+          `</a>`;
+      }).join('')
+    : '<div class="dep-empty">none</div>';
 
   const m = n.meta || {};
   const infraMeta = n.domain === 'infra' ? `
@@ -836,6 +961,15 @@ function selectNode(id) {
       ${n.tech.map(t => `<span class="tech-chip" data-kind="${t.kind}">${t.name}<span class="tech-kind">${t.kind}</span></span>`).join('')}
     </div>` : '';
 
+  const aboutRows = n.domain === 'infra'
+    ? `<div class="kv"><span class="k">Lines in file</span><span>${n.loc}</span></div>`
+    : state.view === 'files'
+      ? `<div class="kv"><span class="k">Lines of code</span><span>${n.loc}</span></div>
+         <div class="kv"><span class="k">File size</span><span>${(n.size / 1024).toFixed(1)} KB</span></div>
+         ${n.pkg ? `<div class="kv"><span class="k">Package</span><span>${escHtml(n.pkg)}</span></div>` : ''}`
+      : `<div class="kv"><span class="k">Files in module</span><span>${n.files}</span></div>
+         <div class="kv"><span class="k">Lines of code</span><span>${n.loc}</span></div>`;
+
   body.innerHTML = `
     <div class="insp-section">
       <span class="type-badge" style="background:${typeColor}">${n.type}</span>
@@ -843,22 +977,21 @@ function selectNode(id) {
       ${n.domain === 'infra' ? '<span class="type-badge domain">infra</span>' : ''}
     </div>
     ${infraMeta}
-    <div class="insp-section">
-      ${state.view === 'files'
-        ? `<div class="kv"><span class="k">lines</span><span>${n.loc}</span></div>
-           <div class="kv"><span class="k">size</span><span>${(n.size / 1024).toFixed(1)} KB</span></div>
-           ${n.pkg ? `<div class="kv"><span class="k">package</span><span>${n.pkg}</span></div>` : ''}`
-        : `<div class="kv"><span class="k">files</span><span>${n.files}</span></div>
-           <div class="kv"><span class="k">lines</span><span>${n.loc}</span></div>`}
-      <div class="kv"><span class="k">dependencies</span><span>${outs.length}</span></div>
-      <div class="kv"><span class="k">dependents</span><span>${ins.length}</span></div>
-    </div>
+    <div class="insp-section">${aboutRows}</div>
     ${techSection}
-    <div class="insp-section"><h4>Depends on →</h4>${depList(outs, 'target', '', '→')}</div>
-    <div class="insp-section"><h4>← Used by</h4>${depList(ins, 'source', 'incoming', '←')}</div>
+    <div class="insp-section">
+      <h4>Depends on (${outs.length})</h4>
+      <div class="section-hint">What this ${state.view === 'files' ? 'file' : 'module'} imports / relies on</div>
+      ${depList(outs, 'target', '', '→')}
+    </div>
+    <div class="insp-section">
+      <h4>Used by (${ins.length})</h4>
+      <div class="section-hint">What imports / relies on this ${state.view === 'files' ? 'file' : 'module'}</div>
+      ${depList(ins, 'source', 'incoming', '←')}
+    </div>
     ${n.externals && n.externals.length ? `
       <div class="insp-section"><h4>External packages</h4>
-        ${n.externals.map(x => `<span class="ext-chip">${x}</span>`).join('')}
+        ${n.externals.map(x => `<span class="ext-chip">${escHtml(x)}</span>`).join('')}
       </div>` : ''}
     <div class="insp-section" id="insp-preview"></div>
   `;

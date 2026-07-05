@@ -5,7 +5,8 @@
       "name": "orbit",
       "runtimeExecutable": "node",
       "runtimeArgs": ["server.js", "demo"],
-      "port": 4400
+      "port": 4400,
+      "autoPort": true
     }
   ]
 }
